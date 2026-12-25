@@ -16,6 +16,8 @@ BAUD = 115200
 STEP = 100             # make a prediction every 0.25 s
 MIN_CONFIDENCE = 0.6   # raise if you get false alarms
 QUIET_LABELS = {"idle", "quiet"}
+DOOR_LABEL = "door_open"   # the label holding both movements
+DOOR_GAP = 2.0             # seconds without movement before a new one counts
 
 
 def features(w):
@@ -43,6 +45,8 @@ with serial.Serial(PORT, BAUD, timeout=1) as arduino:
 
     new = 0
     last = "idle"
+    door_is_open = False       # start this script with the door CLOSED
+    door_seen = 0.0
     try:
         while True:
             parts = arduino.readline().decode(errors="ignore").strip().split(",")
@@ -64,9 +68,24 @@ with serial.Serial(PORT, BAUD, timeout=1) as arduino:
 
             if label in QUIET_LABELS:
                 last = "idle"
-            elif confidence >= MIN_CONFIDENCE and label != last:
-                # print once when an action starts, not 4 times a second
-                print(f"{time.strftime('%H:%M:%S')}  {label}  ({confidence:.0%})")
-                last = label
+                continue
+            if confidence < MIN_CONFIDENCE:
+                continue
+
+            if label == DOOR_LABEL:
+                now = time.time()
+                is_new = now - door_seen > DOOR_GAP
+                door_seen = now
+                if not is_new:
+                    continue           # still the same movement
+                door_is_open = not door_is_open
+                event = "door_open" if door_is_open else "door_close"
+            elif label != last:
+                event = label
+            else:
+                continue
+
+            last = label
+            print(f"{time.strftime('%H:%M:%S')}  {event}  ({confidence:.0%})")
     except KeyboardInterrupt:
         print("\nStopped.")
