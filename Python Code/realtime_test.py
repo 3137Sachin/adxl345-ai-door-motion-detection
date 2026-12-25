@@ -1,0 +1,72 @@
+"""Read the ADXL345 live and print what is happening at the door.
+
+Needs door_model.joblib (made by train.py) in the same folder.
+Usage:  python live.py      (Ctrl+C to stop)
+"""
+import time
+from collections import deque
+from pathlib import Path
+
+import joblib
+import numpy as np
+import serial
+
+PORT = "COM4"          # change to your Arduino's port
+BAUD = 115200
+STEP = 100             # make a prediction every 0.25 s
+MIN_CONFIDENCE = 0.6   # raise if you get false alarms
+QUIET_LABELS = {"idle", "quiet"}
+
+
+def features(w):
+    """Must be identical to features() in train.py."""
+    w = w - w.mean(axis=0)
+    out = []
+    for i in range(3):
+        a = w[:, i]
+        d = np.abs(np.diff(a))
+        spectrum = np.abs(np.fft.rfft(a))
+        out += [a.std(), np.abs(a).max(), d.mean(), d.max()]
+        out += [spectrum[1:11].sum(), spectrum[11:51].sum(), spectrum[51:].sum()]
+    return out
+
+
+saved = joblib.load(Path(__file__).with_name("door_model.joblib"))
+model, size = saved["model"], saved["window"]
+buffer = deque(maxlen=size)
+
+with serial.Serial(PORT, BAUD, timeout=1) as arduino:
+    time.sleep(2)
+    arduino.reset_input_buffer()
+    arduino.readline()
+    print("Listening... (Ctrl+C to stop)")
+
+    new = 0
+    last = "idle"
+    try:
+        while True:
+            parts = arduino.readline().decode(errors="ignore").strip().split(",")
+            if len(parts) != 4:
+                continue
+            try:
+                buffer.append([float(v) for v in parts[1:]])
+            except ValueError:
+                continue
+
+            new += 1
+            if len(buffer) < size or new < STEP:
+                continue
+            new = 0
+
+            probs = model.predict_proba([features(np.array(buffer))])[0]
+            best = probs.argmax()
+            label, confidence = model.classes_[best], probs[best]
+
+            if label in QUIET_LABELS:
+                last = "idle"
+            elif confidence >= MIN_CONFIDENCE and label != last:
+                # print once when an action starts, not 4 times a second
+                print(f"{time.strftime('%H:%M:%S')}  {label}  ({confidence:.0%})")
+                last = label
+    except KeyboardInterrupt:
+        print("\nStopped.")

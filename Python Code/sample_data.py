@@ -7,7 +7,7 @@ import time
 
 import serial  # pip install pyserial
 
-PORT = "COM3"    # change to your Arduino's port
+PORT = "COM4"    # change to your Arduino's port
 BAUD = 115200    # must match Serial.begin() in the sketch
 SECONDS = 10     # length of each recording
 

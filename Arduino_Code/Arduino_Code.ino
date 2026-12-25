@@ -3,23 +3,30 @@
 
 ADXL345 adxl = ADXL345();
 
+unsigned long nextSample = 0;
+
 void setup() {
-  Serial.begin(115200);      // much faster than 9600
-
+  Serial.begin(115200);
   adxl.powerOn();
-  Wire.setClock(400000);     // fast I2C (default is 100 kHz)
-
-  adxl.setRangeSetting(2);   // +/- 2g
-  adxl.setRate(800);         // sensor produces 800 readings per second
+  Wire.setClock(400000);
+  adxl.setRangeSetting(2);
+  adxl.setRate(400);
+  nextSample = micros();
 }
 
 void loop() {
-  int x, y, z;
-  adxl.readAccel(&x, &y, &z);
+  if ((long)(micros() - nextSample) >= 0) {
+    nextSample += 2500;              // 400 samples per second
 
-  Serial.print(x);
-  Serial.print(',');
-  Serial.print(y);
-  Serial.print(',');
-  Serial.println(z);
+    int x, y, z;
+    adxl.readAccel(&x, &y, &z);
+
+    Serial.print(millis());          // the missing 4th value
+    Serial.print(',');
+    Serial.print(x);
+    Serial.print(',');
+    Serial.print(y);
+    Serial.print(',');
+    Serial.println(z);
+  }
 }
