@@ -1,7 +1,7 @@
 """Read the ADXL345 live and print what is happening at the door.
 
 Needs door_model.joblib (made by train.py) in the same folder.
-Usage:  python live.py      (Ctrl+C to stop)
+Usage:  python realtime_test.py      (Ctrl+C to stop)
 """
 import time
 from collections import deque

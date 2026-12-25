@@ -1,6 +1,17 @@
-"""Record ADXL345 samples from the Arduino into a CSV file.
+"""Record accelerometer data from the Arduino into a labeled CSV file.
 
-Usage:  python record.py knock
+The Arduino sends one "time_ms,x,y,z" line per sample at 400 Hz. This script
+saves SECONDS of samples to <label>_<date>_<time>.csv.
+
+Usage:
+    python record.py <label>      e.g. python record.py knock
+
+Settings:
+    PORT     serial port of the Arduino (COM4, /dev/cu.usbmodem..., etc.)
+    BAUD     must match Serial.begin() in the Arduino sketch
+    SECONDS  length of each recording
+
+Requires: pyserial
 """
 import sys
 import time

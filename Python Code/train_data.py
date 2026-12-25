@@ -1,10 +1,24 @@
-"""Train a door-event classifier from the recorded CSV files.
+"""Train a Random Forest to recognize door activity from recorded CSV files.
 
-Set DATA_DIR below to the folder that holds your CSVs. The label comes
-from the file name: knock_20261225_114100.csv -> "knock".
+Each recording is cut into 1-second overlapping windows. Every window is
+summarized by time and frequency features, then used to train and test the
+model. The label comes from the file name (knock_<date>_<time>.csv -> knock).
+At least one "idle" or "quiet" recording is required.
 
-Usage:  python train.py
+Usage:
+    python train_data.py
+
+Settings:
+    DATA_DIR  folder holding the CSV files
+    WINDOW    samples per window (400 = 1 second)
+    STEP      samples between window starts
+
+Output:
+    door_model.joblib  the trained model, used by realtime_test.py
+
+Requires: numpy, pandas, scikit-learn, joblib
 """
+
 import re
 from pathlib import Path
 
