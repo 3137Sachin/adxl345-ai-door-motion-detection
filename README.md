@@ -100,6 +100,12 @@ Ready. Press Ctrl+C to stop.
 13:40:02  door_close
 ```
 
+### 4. Hardware Setup and Testing
+
+<img width="6016" height="4016" alt="DSC_5198" src="https://github.com/user-attachments/assets/169d5ac7-44c1-4b2a-960b-1fe7479f9f6b" />
+
+
+
 ## Limitations
 
 - Open and close are not told apart by the model. The script alternates them, so
