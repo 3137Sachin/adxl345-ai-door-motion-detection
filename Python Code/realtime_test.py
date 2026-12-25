@@ -13,6 +13,7 @@ import serial
 
 PORT = "COM4"          # change to your Arduino's port
 BAUD = 115200
+DEBUG = True           # show every non-idle guess; set False when fixed
 STEP = 100             # make a prediction every 0.25 s
 MIN_CONFIDENCE = 0.6   # raise if you get false alarms
 QUIET_LABELS = {"idle", "quiet"}
@@ -36,6 +37,7 @@ def features(w):
 saved = joblib.load(Path(__file__).with_name("door_model.joblib"))
 model, size = saved["model"], saved["window"]
 buffer = deque(maxlen=size)
+print("Model knows:", [str(c) for c in model.classes_])
 
 with serial.Serial(PORT, BAUD, timeout=1) as arduino:
     time.sleep(2)
@@ -65,6 +67,9 @@ with serial.Serial(PORT, BAUD, timeout=1) as arduino:
             probs = model.predict_proba([features(np.array(buffer))])[0]
             best = probs.argmax()
             label, confidence = model.classes_[best], probs[best]
+
+            if DEBUG and label not in QUIET_LABELS:
+                print(f"   guess: {label} {confidence:.0%}")
 
             if label in QUIET_LABELS:
                 last = "idle"
