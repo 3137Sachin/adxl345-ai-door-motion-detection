@@ -11,9 +11,8 @@ import joblib
 import numpy as np
 import serial
 
-PORT = "COM4"          # change to your Arduino's port
+PORT = "/dev/cu.usbserial-2120"          # change to your Arduino's port
 BAUD = 115200
-DEBUG = True           # show every non-idle guess; set False when fixed
 STEP = 100             # make a prediction every 0.25 s
 MIN_CONFIDENCE = 0.6   # raise if you get false alarms
 QUIET_LABELS = {"idle", "quiet"}
@@ -37,7 +36,6 @@ def features(w):
 saved = joblib.load(Path(__file__).with_name("door_model.joblib"))
 model, size = saved["model"], saved["window"]
 buffer = deque(maxlen=size)
-print("Model knows:", [str(c) for c in model.classes_])
 
 with serial.Serial(PORT, BAUD, timeout=1) as arduino:
     time.sleep(2)
@@ -73,7 +71,7 @@ with serial.Serial(PORT, BAUD, timeout=1) as arduino:
                 calibration.append(activity)
                 if len(calibration) == 12:
                     threshold = 1.5 * max(calibration)
-                    print(f"Ready (still level {threshold:.0f}). Ctrl+C to stop.")
+                    print("Ready. Press Ctrl+C to stop.")
                 continue
 
             probs = model.predict_proba([features(window)])[0]
@@ -82,10 +80,6 @@ with serial.Serial(PORT, BAUD, timeout=1) as arduino:
 
             if activity <= threshold:
                 label = "idle"         # too still to be a real action
-
-            if DEBUG and label not in QUIET_LABELS:
-                print(f"   {time.strftime('%H:%M:%S')} guess: {label} "
-                      f"{confidence:.0%}  movement {activity:.0f}")
 
             if label in QUIET_LABELS:
                 last = "idle"
@@ -107,6 +101,6 @@ with serial.Serial(PORT, BAUD, timeout=1) as arduino:
                 continue
 
             last = label
-            print(f"{time.strftime('%H:%M:%S')}  {event}  ({confidence:.0%})")
+            print(f"{time.strftime('%H:%M:%S')}  {event}")
     except KeyboardInterrupt:
         print("\nStopped.")

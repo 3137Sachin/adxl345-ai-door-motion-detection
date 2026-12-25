@@ -28,3 +28,21 @@ knock              0     0     31
 Saved door_model.joblib
 
 Process finished with exit code 0
+
+Keep the door still for 4 seconds...
+Ready. Press Ctrl+C to stop.
+13:39:48  knock
+13:39:50  knock
+13:39:53  knock
+13:39:57  door_open
+13:40:02  door_close
+13:40:06  knock
+13:40:08  door_open
+13:40:18  knock
+13:40:19  door_close
+13:40:27  knock
+13:40:29  knock
+13:40:30  door_open
+13:40:47  knock
+
+Stopped.
