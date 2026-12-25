@@ -43,9 +43,11 @@ with serial.Serial(PORT, BAUD, timeout=1) as arduino:
     time.sleep(2)
     arduino.reset_input_buffer()
     arduino.readline()
-    print("Listening... (Ctrl+C to stop)")
+    print("Keep the door still for 4 seconds...")
 
     new = 0
+    calibration = []
+    threshold = None
     last = "idle"
     door_is_open = False       # start this script with the door CLOSED
     door_seen = 0.0
@@ -64,12 +66,26 @@ with serial.Serial(PORT, BAUD, timeout=1) as arduino:
                 continue
             new = 0
 
-            probs = model.predict_proba([features(np.array(buffer))])[0]
+            window = np.array(buffer)
+            # biggest sample-to-sample jump in this window (same as train.py)
+            activity = np.abs(np.diff(window, axis=0)).sum(axis=1).max()
+            if threshold is None:
+                calibration.append(activity)
+                if len(calibration) == 12:
+                    threshold = 1.5 * max(calibration)
+                    print(f"Ready (still level {threshold:.0f}). Ctrl+C to stop.")
+                continue
+
+            probs = model.predict_proba([features(window)])[0]
             best = probs.argmax()
             label, confidence = model.classes_[best], probs[best]
 
+            if activity <= threshold:
+                label = "idle"         # too still to be a real action
+
             if DEBUG and label not in QUIET_LABELS:
-                print(f"   guess: {label} {confidence:.0%}")
+                print(f"   {time.strftime('%H:%M:%S')} guess: {label} "
+                      f"{confidence:.0%}  movement {activity:.0f}")
 
             if label in QUIET_LABELS:
                 last = "idle"
